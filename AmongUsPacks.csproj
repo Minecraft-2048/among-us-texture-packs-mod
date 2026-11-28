@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Packs de textures (à la manière de Minecraft) : petit mod BepInEx, indépendant d'AmongUs3D.
+    Il ne contient aucune image du jeu : les images viennent des packs que le joueur range dans BepInEx/packs-de-textures.
+    Compilation contre le jeu installé, puis copie dans BepInEx/plugins :
+      dotnet build AmongUsPacks.csproj -c Release -p:GameDir="C:\XboxGames\Among Us\Content"
+    Ajouter -p:AmongUs="" pour compiler sans copier dans le jeu.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>AmongUsPacks</AssemblyName>
+    <RootNamespace>AmongUsPacks</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>embedded</DebugType>
+    <Version>1.0.0</Version>
+    <!-- Mod pour PC Windows : le .NET livré avec BepInEx est celui de Windows. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <GameDir Condition="'$(GameDir)' == ''">C:\XboxGames\Among Us\Content</GameDir>
+    <AmongUs Condition="'$(AmongUs)' == '' and '$(CopierDansLeJeu)' != 'false'">$(GameDir)</AmongUs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Les DLL natives du dossier dotnet ne sont pas des références .NET. -->
+    <GameDotnetLibs Include="$(GameDir)/dotnet/*.dll"
+                    Exclude="$(GameDir)/dotnet/clr*.dll;$(GameDir)/dotnet/coreclr.dll;$(GameDir)/dotnet/dbgshim.dll;$(GameDir)/dotnet/hostpolicy.dll;$(GameDir)/dotnet/mscord*.dll;$(GameDir)/dotnet/mscorrc.dll;$(GameDir)/dotnet/msquic.dll;$(GameDir)/dotnet/*.Native.*dll" />
+    <Reference Include="@(GameDotnetLibs)" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/core/*.dll" Exclude="$(GameDir)/BepInEx/core/dobby.dll" Private="false" />
+    <Reference Include="$(GameDir)/BepInEx/interop/*.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(AmongUs)' != ''">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(AmongUs)/BepInEx/plugins/" />
+  </Target>
+</Project>
