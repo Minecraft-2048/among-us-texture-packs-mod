@@ -22,7 +22,7 @@ namespace AmongUsPacks
     {
         public const string Id = "fr.mods.amongus.packs";
         public const string Nom = "Packs de textures";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         internal static ManualLogSource Journal;
         private Harmony _harmonie;
@@ -204,6 +204,7 @@ namespace AmongUsPacks
                     Crochets.Installer();
                 }
                 Crochets.SurveillerLaScene();
+                TamponDuMod.Tick();
                 if (Reglages.Recharger.Appuyee()) Rechargement.Recharger();
                 else if (Reglages.Lister.Appuyee()) Liste.Ecrire(true);
                 else if (Reglages.Exporter.Appuyee()) Export.Ecrire();

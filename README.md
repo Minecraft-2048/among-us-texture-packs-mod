@@ -102,6 +102,11 @@ BepInEx/packs-de-textures/
   texture d'origine, mais doit garder ses proportions : sinon elle ne remplace pas la texture (elle ne vaut que pour le
   sprite du même nom ; utile quand un sprite porte le nom d'une texture, comme `security`). Dans un même pack, l'image
   d'un sprite passe avant celle de sa texture.
+- **Même nom dans plusieurs textures** : des sprites différents portent parfois le même nom (`room_storage` sur The
+  Skeld et sur Polus, `dropship_panel` sur The Skeld et au salon...). Une image nommée `<sprite>@<texture>.png` (par
+  exemple `room_storage@Admin-Comms-Elec-Engine-Halls-Shields-Storage.png`) ne remplace que le sprite de ce nom
+  découpé dans cette texture ; elle passe avant `<sprite>.png`. La liste des sprites (F3 + L) montre la texture de
+  chacun.
 - **Ordre des packs** : comme dans Minecraft, le premier pack de la liste passe avant les autres ; les packs suivants
   complètent avec les images que les premiers n'ont pas.
 - **Icône** : `pack.png`, à la racine du pack (ou dans son seul dossier, pour un `.zip` qui contient un dossier), est
@@ -181,6 +186,10 @@ Les touches s'écrivent avec les noms de Unity, reliées par `+` : `F3 + T`, `Ct
 qu'on presse, les autres sont tenues.
 
 ## En jeu
+
+- Le mod affiche le **tampon des mods** en haut à droite de l'écran, comme l'exigent les
+  [règles d'Innersloth pour les mods](https://www.innersloth.com/among-us-mod-policy/). Il ne change que l'affichage de
+  ton jeu : rien n'est envoyé aux serveurs ni aux autres joueurs.
 
 - **F3 + T** : remet les images d'origine, relit les réglages et les packs, puis remplace de nouveau. Pratique pour
   essayer un pack pendant qu'on le dessine : on enregistre l'image, F3 + T, et on voit le résultat. Dans le salon et en

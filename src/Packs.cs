@@ -25,13 +25,48 @@ namespace AmongUsPacks
 
         private Texture2D _tex;
         private bool _essaye;
+        private string _cle;
+
+        // Textures déjà lues, gardées toute la partie (jamais détruites) : un sprite fait avec l'une d'elles peut rester
+        // gardé par le jeu après un rechargement (taille du chat, masques...). Le même fichier relu redonne la même.
+        private static readonly Dictionary<string, Texture2D> _lues = new Dictionary<string, Texture2D>();
 
         public string Nom => Pack + "/" + Relatif;
+
+        /// <summary>Le fichier et sa version (date et taille) : une image modifiée dans le pack est relue.</summary>
+        public string Cle
+        {
+            get
+            {
+                if (_cle != null) return _cle;
+                try
+                {
+                    var f = new FileInfo(Chemin);
+                    _cle = Chemin + "|" + Entree + "|" + f.LastWriteTimeUtc.Ticks + "|" + f.Length;
+                }
+                catch { _cle = Chemin + "|" + Entree; }
+                return _cle;
+            }
+        }
 
         public Texture2D Charger()
         {
             if (_essaye) return _tex;
             _essaye = true;
+            if (_lues.TryGetValue(Cle, out Texture2D gardee))
+            {
+                bool vivante;
+                try { vivante = gardee != null; }
+                catch { vivante = false; }
+                if (vivante)
+                {
+                    Largeur = gardee.width;
+                    Hauteur = gardee.height;
+                    _tex = gardee;
+                    return gardee;
+                }
+                _lues.Remove(Cle);
+            }
             byte[] octets;
             try { octets = Lire(); }
             catch (Exception e)
@@ -60,6 +95,7 @@ namespace AmongUsPacks
             Largeur = t.width;
             Hauteur = t.height;
             _tex = t;
+            _lues[Cle] = t;
             return t;
         }
 
@@ -74,12 +110,9 @@ namespace AmongUsPacks
             return ms.ToArray();
         }
 
+        /// <summary>Oublie l'image (rechargement). Sa texture reste gardée (voir _lues) : jamais détruite pendant la partie.</summary>
         public void Liberer()
         {
-            if (_tex is not null)
-            {
-                try { Object.Destroy(_tex); } catch { /* déjà détruite */ }
-            }
             _tex = null;
             _essaye = false;
             FiltreChoisi = false;
@@ -551,6 +584,13 @@ namespace AmongUsPacks
         public static Source Chercher(string nomSprite, string nomTexture)
         {
             ImagePack a = Image(nomSprite);
+            // « sprite@texture.png » : seulement le sprite de ce nom dans cette texture (des sprites de cartes différentes,
+            // ou du salon, portent parfois le même nom) ; passe avant « sprite.png » dans un même pack
+            if (!string.IsNullOrEmpty(nomSprite) && !string.IsNullOrEmpty(nomTexture))
+            {
+                ImagePack q = Image(nomSprite + "@" + nomTexture);
+                if (q != null && (a == null || q.Rang <= a.Rang)) a = q;
+            }
             ImagePack b = string.IsNullOrEmpty(nomTexture) || string.Equals(nomTexture, nomSprite, StringComparison.OrdinalIgnoreCase)
                 ? null : Image(nomTexture);
             if (a == null && b == null) return default;

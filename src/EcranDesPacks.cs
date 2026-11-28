@@ -261,8 +261,16 @@ namespace AmongUsPacks
         public static void MenuFerme(OptionsMenuBehaviour menu)
         {
             if (_ecran is null || _menu is null || menu.Pointer != _menu.Pointer) return;
-            Appliquer();
-            FermerMaintenant();
+            AppliquerPuisFermer();
+        }
+
+        /// <summary>Applique le choix, puis ferme l'écran : les onglets du menu reviennent même si l'application échoue
+        /// (sinon le menu des réglages restait vide).</summary>
+        private static void AppliquerPuisFermer()
+        {
+            try { Appliquer(); }
+            catch (Exception e) { PacksPlugin.Journal.LogWarning("Packs choisis non appliqués : " + e); }
+            finally { FermerMaintenant(); }
         }
 
         private static void FermerMaintenant()
@@ -314,8 +322,7 @@ namespace AmongUsPacks
             if (_aFermer)
             {
                 _aFermer = false;
-                Appliquer();
-                FermerMaintenant();
+                AppliquerPuisFermer();
                 return;
             }
             double t = Horloge.Elapsed.TotalSeconds;

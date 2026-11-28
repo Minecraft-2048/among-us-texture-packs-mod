@@ -47,6 +47,12 @@ namespace AmongUsPacks
         private static readonly List<Cible> _animees = new List<Cible>();
         private static readonly List<GameObject> _bientot = new List<GameObject>();
         private static readonly HashSet<string> _echecs = new HashSet<string>();
+        // Sprites faits avec les packs, gardés toute la partie et réutilisés si le même pack revient (clé : original +
+        // image ou motif). Des objets du jeu en gardent parfois une copie (taille du chat, masques, boutons...) : les
+        // détruire au rechargement laissait ces objets invisibles ou en erreur (chat tout petit, réglages invisibles).
+        private static readonly Dictionary<string, Sprite> _conserves = new Dictionary<string, Sprite>();
+        // sprites faits avec les packs actifs (les autres viennent de packs d'avant un rechargement)
+        private static readonly HashSet<int> _actifs = new HashSet<int>();
 
         private static readonly Stopwatch Horloge = Stopwatch.StartNew();
         private static double Maintenant => Horloge.Elapsed.TotalSeconds;
@@ -157,9 +163,25 @@ namespace AmongUsPacks
                 Sprite s = r is not null ? r.sprite : im.sprite;
                 if (s is null) return;
                 int sid = s.GetInstanceID();
-                if (_origine.ContainsKey(sid)) return; // affiche déjà une image de pack
+                bool ancien = false;
+                if (_origine.TryGetValue(sid, out Sprite o))
+                {
+                    if (_actifs.Contains(sid) || o == null) return; // affiche déjà une image d'un pack actif
+                    // image d'un pack d'avant, remise par le jeu (il en gardait une copie) : on repart de l'original
+                    s = o;
+                    sid = o.GetInstanceID();
+                    ancien = true;
+                }
                 Sprite n = Remplacement(s, sid);
-                if (n is null) return;
+                if (n is null)
+                {
+                    if (ancien)
+                    {
+                        if (r is not null) r.sprite = s;
+                        else im.sprite = s;
+                    }
+                    return;
+                }
                 int id = r is not null ? r.GetInstanceID() : im.GetInstanceID();
                 bool nouveau = !_cibles.TryGetValue(id, out Cible c);
                 // Déjà suivi à chaque image (le jeu remet son sprite sans cesse) : la passe d'avant le rendu s'en charge.
@@ -266,7 +288,12 @@ namespace AmongUsPacks
                 }
                 if (s is null || (c.Vu is not null && s.Pointer == c.Vu.Pointer)) continue;
                 int sid = s.GetInstanceID();
-                Sprite n = _origine.ContainsKey(sid) ? null : Remplacement(s, sid);
+                Sprite n;
+                if (_origine.TryGetValue(sid, out Sprite o))
+                    // image d'un pack actif : rien à faire ; d'un pack d'avant : celle du pack actif, sinon l'original
+                    n = _actifs.Contains(sid) || o == null ? null : (Remplacement(o, o.GetInstanceID()) ?? o);
+                else
+                    n = Remplacement(s, sid);
                 if (n is null)
                 {
                     c.Vu = s;
@@ -323,6 +350,9 @@ namespace AmongUsPacks
             if (src.Image == null) return null;
             Texture2D img = src.Image.Charger();
             if (img is null) return null;
+            string cle = s.GetInstanceID() + "|" + img.GetInstanceID();
+            Sprite deja = Conserve(cle);
+            if (deja is not null) return deja;
             int W = src.Image.Largeur, H = src.Image.Hauteur;
 
             Rect r = s.rect;
@@ -386,6 +416,7 @@ namespace AmongUsPacks
             }
 
             Sprite n = FaireSprite(s, img, g, nom);
+            if (n is not null) _conserves[cle] = n;
             if (n is not null && Reglages.JournalDetaille.Value)
                 PacksPlugin.Journal.LogInfo($"Remplacé : « {nom} » ({w:0} x {h:0}, texture « {nomTexture} ») <- {src.Image.Nom} ({W} x {H}" +
                                             (src.ParTexture ? ", texture entière" : "") + ").");
@@ -425,7 +456,24 @@ namespace AmongUsPacks
             n.name = nom; // même nom que l'original : le code du jeu qui cherche un sprite par son nom le retrouve
             n.hideFlags = HideFlags.DontUnloadUnusedAsset;
             _origine[n.GetInstanceID()] = s;
+            _actifs.Add(n.GetInstanceID());
             _crees.Add(n);
+            return n;
+        }
+
+        /// <summary>Sprite déjà fait (avant un rechargement) pour ce même original et cette même image, encore vivant.</summary>
+        private static Sprite Conserve(string cle)
+        {
+            if (!_conserves.TryGetValue(cle, out Sprite n)) return null;
+            bool vivant;
+            try { vivant = n != null; }
+            catch { vivant = false; }
+            if (!vivant)
+            {
+                _conserves.Remove(cle);
+                return null;
+            }
+            _actifs.Add(n.GetInstanceID());
             return n;
         }
 
@@ -479,6 +527,9 @@ namespace AmongUsPacks
         private static Sprite CreerMotif(Sprite s, string nom, Texture2D t, string nomTexture, Motif m)
         {
             if (t is null) return null;
+            string cle = s.GetInstanceID() + "|motif|" + m.Pack + "|" + m.Texte + "|" + m.Image.Cle;
+            Sprite deja = Conserve(cle);
+            if (deja is not null) return deja;
             Color32[] motif = m.Pixels(out int mw, out int mh);
             if (motif is null || mw <= 0 || mh <= 0) return null;
             Rect r = s.rect;
@@ -523,6 +574,7 @@ namespace AmongUsPacks
                 return null;
             }
             _texMotif[n.GetInstanceID()] = tex;
+            _conserves[cle] = n;
             if (Reglages.JournalDetaille.Value)
                 PacksPlugin.Journal.LogInfo($"Motif : « {nom} » ({w} x {h}, texture « {nomTexture} ») <- {m.Image.Nom}, {m.Mode.ToString().ToLowerInvariant()}" +
                                             (m.Force < 1f ? $" {m.Force * 100f:0} %" : "") + (m.Echelle != 1f ? $" x{m.Echelle:0.##}" : "") + ".");
@@ -628,6 +680,11 @@ namespace AmongUsPacks
             _crees.Clear();
             _crees.AddRange(garder);
             foreach (int id in oublies) _origine.Remove(id);
+            _actifs.ExceptWith(detruire);
+            var morts2 = new List<string>();
+            foreach (KeyValuePair<string, Sprite> kv in _conserves)
+                if (detruire.Contains(SansErreurId(kv.Value))) morts2.Add(kv.Key);
+            foreach (string k in morts2) _conserves.Remove(k);
             var cles = new List<int>();
             foreach (KeyValuePair<int, Sprite> kv in _remplacement)
                 if (kv.Value is not null && detruire.Contains(SansErreurId(kv.Value))) cles.Add(kv.Key);
@@ -640,7 +697,8 @@ namespace AmongUsPacks
         }
 
         /// <summary>
-        /// Remet les images d'origine partout (objets des scènes et modèles), puis détruit les sprites faits avec les packs.
+        /// Remet les images d'origine partout (objets des scènes et modèles). Les sprites faits avec les packs sont gardés
+        /// (réutilisés si le même pack revient), jamais détruits : le jeu en garde parfois une copie.
         /// Renvoie le nombre d'objets remis.
         /// </summary>
         public static int ToutRemettre()
@@ -657,18 +715,10 @@ namespace AmongUsPacks
                 Il2CppReferenceArray<Image> ims = Tous<Image>();
                 if (ims is not null)
                     for (int i = 0; i < ims.Length; i++) remis += Remettre(null, ims[i]);
-                foreach (Sprite n in _crees)
-                {
-                    try { Object.Destroy(n); } catch { /* déjà détruit */ }
-                }
             }
-            foreach (Texture2D tx in _texMotif.Values)
-            {
-                try { Object.Destroy(tx); } catch { /* déjà détruite */ }
-            }
-            _texMotif.Clear();
-            _crees.Clear();
-            _origine.Clear();
+            // Les sprites faits avec les packs et leurs textures ne sont PAS détruits (voir _conserves) : le jeu en garde
+            // parfois une copie ailleurs que sur l'objet qui l'affiche. Ils resservent si le même pack revient.
+            _actifs.Clear();
             _remplacement.Clear();
             _cibles.Clear();
             _animees.Clear();
