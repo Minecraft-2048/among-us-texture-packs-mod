@@ -13,6 +13,11 @@ carte remplacée).
 > otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC.
 > © Innersloth LLC.
 
+[![Vidéo de présentation : The Skeld avant et après les packs Neon et Neon-carte](docs/video.jpg)](https://github.com/Minecraft-2048/among-us-texture-packs-mod/releases/download/v1.0.1/video-packs.mp4)
+
+*Vidéo de présentation, 56 s : cliquer sur l'image la télécharge (27 Mo). On y voit les packs `Neon` et `Neon-carte`
+choisis dans les réglages, puis The Skeld avant et après.*
+
 Les autres joueurs n'ont rien à installer : le mod ne change que l'affichage de ton jeu.
 
 ## Installation
