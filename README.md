@@ -22,6 +22,27 @@ Les autres joueurs n'ont rien à installer : le mod ne change que l'affichage de
 
 ## Installation
 
+### Le plus simple : l'installateur
+
+Télécharger [`InstallateurPacks.exe`](../../releases/latest/download/InstallateurPacks.exe) (Windows 10 ou 11, 88 Ko,
+rien d'autre à installer), le lancer, puis « Installer ». Il trouve Among Us (Xbox / Microsoft Store, Steam, Epic, ou un
+dossier choisi), reconnaît la version 64 ou 32 bits, installe BepInEx 6 s'il manque, puis le mod, et propose les packs
+d'exemple.
+
+- Il ne télécharge que depuis [builds.bepinex.dev](https://builds.bepinex.dev) (BepInEx, build be.735, empreinte
+  SHA-256 contrôlée) et depuis ce dépôt GitHub (mod et packs, empreintes contrôlées). Il n'écrit que dans le dossier du
+  jeu et ne lance rien d'autre.
+- Il refuse d'installer si Among Us est ouvert, garde les réglages, les packs et les autres mods, et « Retirer le mod »
+  n'enlève que le mod.
+- Le programme n'est pas signé : Windows peut afficher « Windows a protégé votre ordinateur ». Choisir « Informations
+  complémentaires » puis « Exécuter quand même ». Son code est dans [`installateur/`](installateur) (`compiler.ps1`
+  pour le compiler soi-même).
+- Le premier lancement du jeu après l'installation est plus long (1 à 3 minutes, l'écran peut rester noir) : BepInEx
+  prépare ses fichiers.
+- Essayé sur la version Xbox et sur des faux dossiers de jeu ; les versions Steam et Epic n'ont pas été essayées.
+
+### À la main
+
 1. Installer [BepInEx 6 IL2CPP](https://builds.bepinex.dev/projects/bepinex_be) (version be.735) dans le dossier du
    jeu.
 2. Télécharger `AmongUsPacks.dll` (ou le zip) dans les [versions publiées](../../releases) et le mettre dans
