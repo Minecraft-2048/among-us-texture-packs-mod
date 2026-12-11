@@ -22,7 +22,7 @@ namespace AmongUsPacks
     {
         public const string Id = "fr.mods.amongus.packs";
         public const string Nom = "Packs de textures";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
 
         internal static ManualLogSource Journal;
         private Harmony _harmonie;
@@ -234,7 +234,9 @@ namespace AmongUsPacks
                 string resultat = "ok";
                 switch (w[0].ToLowerInvariant())
                 {
-                    case "originaux": Export.Ecrire(); break;
+                    case "originaux": Export.Ecrire(w); break; // « originaux carte » / « originaux interface » (seul : les deux)
+                    case "tache": resultat = EssaisInterface.Tache(w); break; // ouvre une tâche (Entraînement), pour les photos
+                    case "chat": resultat = EssaisInterface.Chat(w); break;   // ouvre ou ferme le chat, ajoute une bulle
                     case "liste": Liste.Ecrire(true); break;
                     case "recharger": Rechargement.Recharger(); break;
                     case "photo": resultat = Essais.Photo(w); break;  // vue 2D en JPG (pour vérifier un pack sans regarder l'écran)

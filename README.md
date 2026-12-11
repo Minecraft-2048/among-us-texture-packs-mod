@@ -66,16 +66,17 @@ Dans les [versions publiées](../../releases), à déposer tels quels (en `.zip`
 | Pack | Contenu |
 |---|---|
 | `Pixel-retro.zip` | Boutons d'action et du menu en jeu redessinés en pixel art (images faites avec ChatGPT). |
-| `Neon.zip` | Boutons d'action en tuiles néon (images faites avec ChatGPT). |
+| `Neon.zip` | Boutons d'action en tuiles néon (images faites avec ChatGPT), et le **chat** et les **écrans des tâches** des 5 cartes en néon. |
 | `Chalet.zip` | Motifs : salles en parquet, murs en pierre, joueurs en laine, chat en parchemin, menus en laiton (textures faites avec Gemini). |
 | `Volcan.zip` | Motifs : sols de basalte fissuré de lave, murs d'obsidienne, joueurs couverts de cendre, menus en cuivre (Gemini). |
 | `Neon-carte.zip` | Les salles, murs, meubles et panneaux de **The Skeld** redessinés en néon (Gemini), objet par objet. D'autres cartes viendront. |
 
 Les packs se combinent : par exemple `Neon-carte` pour la carte et `Neon` pour les boutons.
 
-`Neon-carte` est fait d'après les images du jeu (chaque objet redessiné en néon) : ces images restent celles
-d'Innersloth, redessinées par des fans ; le pack est partagé gratuitement, sans but commercial, et sera retiré à la
-demande d'Innersloth. Les autres packs ne contiennent aucune image du jeu.
+`Neon-carte` et l'interface de `Neon` (chat, écrans des tâches) sont faits d'après les images du jeu (chaque image
+redessinée en néon) : ces images restent celles d'Innersloth, redessinées par des fans ; ces packs sont partagés
+gratuitement, sans but commercial, et seront retirés à la demande d'Innersloth. Les autres packs, et les boutons de
+`Neon`, ne contiennent aucune image du jeu.
 
 ## Choisir les packs dans le jeu
 
@@ -182,15 +183,18 @@ buttonEnterText buttonClick = motifs/laiton.png
   unité, `affiché` (vu sur un objet visible), pack actif qui le remplace, scènes et cartes où il était chargé.
 - **F3 + O** (seulement si `ExportDesOriginaux = true`) copie l'image d'origine de chaque objet de la carte en cours, et
   de ses étapes d'animation, dans `BepInEx/packs-de-textures/_originaux/<carte>/`, avec `objets.txt` (la liste) et
-  `formes.txt` (le polygone de chaque sprite). C'est le point de départ pour redessiner les objets à la main ou avec une
-  IA d'images. **Ces images appartiennent à Innersloth** : elles servent à faire ses propres packs.
+  `formes.txt` (le polygone de chaque sprite), puis celles de l'interface (fenêtres des tâches de la carte, chat) dans
+  `_originaux/Interface/`. C'est le point de départ pour redessiner les objets à la main ou avec une IA d'images.
+  **Ces images appartiennent à Innersloth** : elles servent à faire ses propres packs.
 - Le dossier [`outils/`](outils) contient les scripts Python utilisés pour les packs d'exemple : planches d'objets à
   faire redessiner par une IA et découpe du résultat à la forme exacte de chaque objet, découpe d'une planche d'icônes,
   motifs raccordables, aperçu et `.zip` d'un pack.
 - `JournalDetaille = true` écrit chaque remplacement dans `BepInEx/LogOutput.log`.
 - Un outil peut aussi piloter le mod sans clavier : une ligne dans `BepInEx/packs-commandes.txt` (lu chaque seconde,
-  réponse `PACKS|commande|résultat` dans le journal) : `recharger`, `liste`, `originaux`, `photo <nom>` (vue 2D en JPG
-  dans `BepInEx/packs-photos`), et en Entraînement seulement `aller <Salle> [dx dy]` ou `aller x y`.
+  réponse `PACKS|commande|résultat` dans le journal) : `recharger`, `liste`, `originaux [carte|interface]`,
+  `photo <nom>` (vue 2D en JPG dans `BepInEx/packs-photos`), et en Entraînement seulement `aller <Salle> [dx dy]` ou
+  `aller x y`, `tache <nom>` (ouvre la fenêtre d'une tâche) et `chat` (ouvre le chat avec quelques bulles d'essai,
+  visibles seulement sur ton écran).
 
 ## Réglages (`BepInEx/config/fr.mods.amongus.packs.cfg`)
 
@@ -201,7 +205,7 @@ buttonEnterText buttonClick = motifs/laiton.png
 | `RemplacerInterface` | `true` | Remplace aussi les images de l'interface faites avec Unity UI (composants `Image`). |
 | `Recharger` | `F3 + T` | Recharge les packs et relit ce fichier de réglages. `None` = aucune touche. |
 | `ListeDesSprites` | `F3 + L` | Écrit la liste des sprites. `None` = aucune touche. |
-| `ImagesDOrigine` | `F3 + O` | Copie les images d'origine des objets de la carte (si `ExportDesOriginaux` est vrai). |
+| `ImagesDOrigine` | `F3 + O` | Copie les images d'origine des objets de la carte et de l'interface (si `ExportDesOriginaux` est vrai). |
 | `ListeAutomatique` | `false` | Complète la liste 5 s après chaque changement de scène, puis toutes les 30 s. |
 | `ExportDesOriginaux` | `false` | Autorise F3 + O. |
 | `JournalDetaille` | `false` | Écrit chaque remplacement et la durée des recherches dans le journal. |
