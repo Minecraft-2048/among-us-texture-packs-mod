@@ -70,13 +70,17 @@ Dans les [versions publiées](../../releases), à déposer tels quels (en `.zip`
 | `Chalet.zip` | Motifs : salles en parquet, murs en pierre, joueurs en laine, chat en parchemin, menus en laiton (textures faites avec Gemini). |
 | `Volcan.zip` | Motifs : sols de basalte fissuré de lave, murs d'obsidienne, joueurs couverts de cendre, menus en cuivre (Gemini). |
 | `Neon-carte.zip` | Les salles, murs, meubles et panneaux de **The Skeld** redessinés en néon (Gemini), objet par objet. D'autres cartes viendront. |
+| `Coussins.zip` | Les **5 cartes** en tissu rembourré et capitonné avec coutures, joueurs en velours côtelé, chat en coton, menus en velours rose, boutons en coussins brodés (calculé, sans IA). |
+| `Bonbons.zip` | Les **5 cartes** en sucre d'orge brillant (rose et lavande, couleurs acidulées, contours en chocolat, vermicelles), joueurs rayés, chat en sucre glace, boutons en bonbons (calculé, sans IA). |
+| `Vitrail.zip` | Les **5 cartes** en verre coloré serti de plomb, joueurs sertis de plomb, chat en verre dépoli, menus en vitrail, boutons en médaillons de vitrail (calculé, sans IA). |
 
 Les packs se combinent : par exemple `Neon-carte` pour la carte et `Neon` pour les boutons.
 
-`Neon-carte` et l'interface de `Neon` (chat, écrans des tâches) sont faits d'après les images du jeu (chaque image
-redessinée en néon) : ces images restent celles d'Innersloth, redessinées par des fans ; ces packs sont partagés
-gratuitement, sans but commercial, et seront retirés à la demande d'Innersloth. Les autres packs, et les boutons de
-`Neon`, ne contiennent aucune image du jeu.
+`Neon-carte`, l'interface de `Neon` (chat, écrans des tâches), et les cartes et les boutons du haut de l'écran de
+`Coussins`, `Bonbons` et `Vitrail` sont faits d'après les images du jeu (chaque image redessinée) : ces images restent
+celles d'Innersloth, redessinées par des fans ; ces packs sont partagés
+gratuitement, sans but commercial, et seront retirés à la demande d'Innersloth. Les autres packs, les boutons de
+`Neon` et les boutons d'action de `Coussins`, `Bonbons` et `Vitrail` ne contiennent aucune image du jeu.
 
 ## Choisir les packs dans le jeu
 
