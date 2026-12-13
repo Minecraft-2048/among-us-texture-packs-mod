@@ -73,14 +73,17 @@ Dans les [versions publiées](../../releases), à déposer tels quels (en `.zip`
 | `Coussins.zip` | Les **5 cartes** en tissu rembourré et capitonné avec coutures, joueurs en velours côtelé, chat en coton, menus en velours rose, boutons en coussins brodés (calculé, sans IA). |
 | `Bonbons.zip` | Les **5 cartes** en sucre d'orge brillant (rose et lavande, couleurs acidulées, contours en chocolat, vermicelles), joueurs rayés, chat en sucre glace, boutons en bonbons (calculé, sans IA). |
 | `Vitrail.zip` | Les **5 cartes** en verre coloré serti de plomb, joueurs sertis de plomb, chat en verre dépoli, menus en vitrail, boutons en médaillons de vitrail (calculé, sans IA). |
+| `Futuriste.zip` | Les **5 cartes** en métal blanc et cyan à panneaux hexagonaux, joueurs en armure, chat en verre glacé, menus en acier, boutons holographiques (calculé, sans IA). |
+| `Croquis.zip` | Les **5 cartes** dessinées au crayon sur papier crème, joueurs hachurés, chat sur cahier, menus en carton, boutons sur fiches (calculé, sans IA). |
+| `Bande-dessinee.zip` | Les **5 cartes** en bande dessinée (couleurs franches, trames de points, encre noire), joueurs en trame d'imprimerie, chat en bulles, menus jaunes à points, boutons en cases de BD (calculé, sans IA). |
 
 Les packs se combinent : par exemple `Neon-carte` pour la carte et `Neon` pour les boutons.
 
 `Neon-carte`, l'interface de `Neon` (chat, écrans des tâches), et les cartes et les boutons du haut de l'écran de
-`Coussins`, `Bonbons` et `Vitrail` sont faits d'après les images du jeu (chaque image redessinée) : ces images restent
+`Coussins`, `Bonbons`, `Vitrail`, `Futuriste`, `Croquis` et `Bande-dessinee` sont faits d'après les images du jeu (chaque image redessinée) : ces images restent
 celles d'Innersloth, redessinées par des fans ; ces packs sont partagés
 gratuitement, sans but commercial, et seront retirés à la demande d'Innersloth. Les autres packs, les boutons de
-`Neon` et les boutons d'action de `Coussins`, `Bonbons` et `Vitrail` ne contiennent aucune image du jeu.
+`Neon` et les boutons d'action de ces six packs ne contiennent aucune image du jeu.
 
 ## Choisir les packs dans le jeu
 
