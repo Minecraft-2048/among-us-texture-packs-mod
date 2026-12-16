@@ -53,6 +53,17 @@ namespace AmongUsPacks
         private static readonly Dictionary<string, Sprite> _conserves = new Dictionary<string, Sprite>();
         // sprites faits avec les packs actifs (les autres viennent de packs d'avant un rechargement)
         private static readonly HashSet<int> _actifs = new HashSet<int>();
+        // sprite fait avec l'image du pack -> identifiant de son original (connu même si le jeu a déchargé l'original)
+        private static readonly Dictionary<int, int> _idOrigine = new Dictionary<int, int>();
+        // Originaux remplacés à l'écran, gardés chargés (drapeau DontUnloadUnusedAsset) tant qu'un objet affiche leur image
+        // de pack. Sinon le jeu les déchargeait (plus rien ne les affichait) et, au changement de pack suivant, le mod
+        // remettait un sprite détruit : fond du chat, barre de saisie, boutons du haut restaient vides, et le chat
+        // plantait à l'ouverture (AspectSize.CalculateSize). Identifiant de l'original -> l'original.
+        private static readonly Dictionary<int, Sprite> _gardes = new Dictionary<int, Sprite>();
+        private static readonly HashSet<int> _dejaDrapeau = new HashSet<int>(); // originaux qui avaient déjà ce drapeau
+        // sprites faits avec les packs dont l'original est introuvable (pas de nouvel essai avant le prochain rechargement)
+        private static readonly HashSet<int> _introuvables = new HashSet<int>();
+        private static int _retrouves, _orphelins;
 
         private static readonly Stopwatch Horloge = Stopwatch.StartNew();
         private static double Maintenant => Horloge.Elapsed.TotalSeconds;
@@ -74,11 +85,100 @@ namespace AmongUsPacks
         public static int OrigineDe(Sprite s)
         {
             int id = s.GetInstanceID();
-            return _origine.TryGetValue(id, out Sprite o) && o is not null ? o.GetInstanceID() : id;
+            return _idOrigine.TryGetValue(id, out int o) ? o : id;
         }
 
         /// <summary>Le sprite d'origine (lui-même s'il n'a pas été remplacé par un pack).</summary>
-        public static Sprite Original(Sprite s) => _origine.TryGetValue(s.GetInstanceID(), out Sprite o) && o is not null ? o : s;
+        public static Sprite Original(Sprite s)
+        {
+            int id = s.GetInstanceID();
+            if (!_origine.TryGetValue(id, out Sprite o) || o is null) return s;
+            return OriginalVivant(id, true) ?? o;
+        }
+
+        private static bool Vivant(Object o)
+        {
+            try { return o is not null && o != null; }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// L'original, vivant, d'un sprite fait avec un pack : celui noté à sa fabrication, sinon le même retrouvé d'après
+        /// son identifiant (rechargé si charger : le jeu décharge les images que plus rien n'affiche). Null s'il n'existe plus.
+        /// </summary>
+        private static Sprite OriginalVivant(int idPack, bool charger)
+        {
+            if (!_origine.TryGetValue(idPack, out Sprite o)) return null;
+            if (Vivant(o)) return o;
+            if (_introuvables.Contains(idPack) || !_idOrigine.TryGetValue(idPack, out int idO)) return null;
+            Sprite r = null;
+            try
+            {
+                Object x = charger ? Object.ForceLoadFromInstanceID(idO) : Object.FindObjectFromInstanceID(idO);
+                if (x is not null) r = x.TryCast<Sprite>();
+            }
+            catch { r = null; }
+            if (!Vivant(r))
+            {
+                if (charger) _introuvables.Add(idPack);
+                return null;
+            }
+            _origine[idPack] = r;
+            _retrouves++;
+            return r;
+        }
+
+        /// <summary>Garde l'original chargé tant qu'un objet affiche son image de pack (voir _gardes).</summary>
+        private static void Garder(Sprite original)
+        {
+            try
+            {
+                int id = original.GetInstanceID();
+                if (_gardes.ContainsKey(id)) return;
+                HideFlags f = original.hideFlags;
+                if ((f & HideFlags.DontUnloadUnusedAsset) != 0) _dejaDrapeau.Add(id);
+                else original.hideFlags = f | HideFlags.DontUnloadUnusedAsset;
+                _gardes[id] = original;
+            }
+            catch { /* original détruit entre-temps */ }
+        }
+
+        /// <summary>Rend au jeu les originaux qui ne sont plus remplacés nulle part (tous si encoreUtiles est null).</summary>
+        private static void Relacher(HashSet<int> encoreUtiles)
+        {
+            var finis = new List<int>();
+            foreach (KeyValuePair<int, Sprite> kv in _gardes)
+            {
+                if (encoreUtiles is not null && encoreUtiles.Contains(kv.Key)) continue;
+                finis.Add(kv.Key);
+                if (_dejaDrapeau.Contains(kv.Key) || !Vivant(kv.Value)) continue;
+                try { kv.Value.hideFlags &= ~HideFlags.DontUnloadUnusedAsset; }
+                catch { /* détruit */ }
+            }
+            foreach (int id in finis)
+            {
+                _gardes.Remove(id);
+                _dejaDrapeau.Remove(id);
+            }
+        }
+
+        /// <summary>
+        /// Écrit un sprite sur l'objet. Si c'est une image de pack : son original (vivant, celui qu'on vient de lire) est
+        /// noté à la place d'un original déchargé entre-temps, et gardé chargé pour pouvoir le remettre.
+        /// </summary>
+        private static void Afficher(Cible c, Sprite n, Sprite original)
+        {
+            c.Ecrire(n);
+            c.Vu = n;
+            if (original is null || n.Pointer == original.Pointer) return;
+            int idn = n.GetInstanceID();
+            if (_origine.TryGetValue(idn, out Sprite o) && !Vivant(o))
+            {
+                _origine[idn] = original;
+                _introuvables.Remove(idn);
+            }
+            Garder(original);
+        }
 
         // ------------------------------------------------------------------ recherche régulière
 
@@ -164,10 +264,12 @@ namespace AmongUsPacks
                 if (s is null) return;
                 int sid = s.GetInstanceID();
                 bool ancien = false;
-                if (_origine.TryGetValue(sid, out Sprite o))
+                if (_origine.ContainsKey(sid))
                 {
-                    if (_actifs.Contains(sid) || o == null) return; // affiche déjà une image d'un pack actif
+                    if (_actifs.Contains(sid)) return; // affiche déjà une image d'un pack actif
                     // image d'un pack d'avant, remise par le jeu (il en gardait une copie) : on repart de l'original
+                    Sprite o = OriginalVivant(sid, true);
+                    if (o is null) return; // original disparu : l'image du pack d'avant reste, plutôt qu'un objet vide
                     s = o;
                     sid = o.GetInstanceID();
                     ancien = true;
@@ -187,8 +289,7 @@ namespace AmongUsPacks
                 // Déjà suivi à chaque image (le jeu remet son sprite sans cesse) : la passe d'avant le rendu s'en charge.
                 if (!nouveau && c.Anime) return;
                 c = Suivre(c, id, r, im);
-                c.Ecrire(n);
-                c.Vu = n;
+                Afficher(c, n, s);
                 _nouveaux++;
                 // Après la première passe d'une scène, chaque remplacement est un objet apparu ou changé : utile pour le réglage fin.
                 if (Reglages.JournalDetaille.Value && !_passeResumee)
@@ -288,19 +389,25 @@ namespace AmongUsPacks
                 }
                 if (s is null || (c.Vu is not null && s.Pointer == c.Vu.Pointer)) continue;
                 int sid = s.GetInstanceID();
-                Sprite n;
-                if (_origine.TryGetValue(sid, out Sprite o))
+                Sprite n, original;
+                if (_origine.ContainsKey(sid))
+                {
                     // image d'un pack actif : rien à faire ; d'un pack d'avant : celle du pack actif, sinon l'original
-                    n = _actifs.Contains(sid) || o == null ? null : (Remplacement(o, o.GetInstanceID()) ?? o);
+                    // (s'il a disparu, l'image du pack d'avant reste)
+                    original = _actifs.Contains(sid) ? null : OriginalVivant(sid, true);
+                    n = original is null ? null : (Remplacement(original, original.GetInstanceID()) ?? original);
+                }
                 else
+                {
+                    original = s;
                     n = Remplacement(s, sid);
+                }
                 if (n is null)
                 {
                     c.Vu = s;
                     continue;
                 }
-                c.Ecrire(n);
-                c.Vu = n;
+                Afficher(c, n, original);
             }
         }
 
@@ -456,6 +563,7 @@ namespace AmongUsPacks
             n.name = nom; // même nom que l'original : le code du jeu qui cherche un sprite par son nom le retrouve
             n.hideFlags = HideFlags.DontUnloadUnusedAsset;
             _origine[n.GetInstanceID()] = s;
+            _idOrigine[n.GetInstanceID()] = s.GetInstanceID();
             _actifs.Add(n.GetInstanceID());
             _crees.Add(n);
             return n;
@@ -643,7 +751,12 @@ namespace AmongUsPacks
             _resume = !Packs.Vide;
         }
 
-        /// <summary>Oublie les objets détruits, et les sprites faits pour des originaux qui ne sont plus chargés.</summary>
+        /// <summary>
+        /// Changement de scène : oublie les objets détruits, rend au jeu les originaux qui ne sont plus remplacés nulle part,
+        /// et détruit les sprites faits avec un motif (ils ont leur propre texture) dont l'original n'existe plus et que plus
+        /// rien n'affiche. Les autres sprites des packs restent (petits : l'image du pack reste chargée de toute façon), car le
+        /// jeu en garde parfois une copie.
+        /// </summary>
         private static void Elaguer()
         {
             var morts = new List<int>();
@@ -656,18 +769,20 @@ namespace AmongUsPacks
             }
             foreach (int id in morts) _cibles.Remove(id);
             _animees.RemoveAll(c => !_cibles.ContainsKey(c.Id));
+            _introuvables.Clear();
+            if (_origine.Count == 0) return;
 
-            var oublies = new List<int>();
-            foreach (KeyValuePair<int, Sprite> kv in _origine)
-            {
-                bool vivant;
-                try { vivant = kv.Value != null; }
-                catch { vivant = false; }
-                if (!vivant) oublies.Add(kv.Key);
-            }
-            if (oublies.Count == 0) return;
+            HashSet<int> affiches = SpritesAffiches();
+            var utiles = new HashSet<int>();
+            foreach (int idn in affiches)
+                if (_idOrigine.TryGetValue(idn, out int io)) utiles.Add(io);
+            Relacher(utiles);
+
+            var detruire = new HashSet<int>();
+            foreach (KeyValuePair<int, Texture2D> kv in _texMotif)
+                if (!affiches.Contains(kv.Key) && OriginalVivant(kv.Key, false) is null) detruire.Add(kv.Key);
+            if (detruire.Count == 0) return;
             var garder = new List<Sprite>(_crees.Count);
-            var detruire = new HashSet<int>(oublies);
             foreach (Sprite n in _crees)
             {
                 int id;
@@ -679,7 +794,11 @@ namespace AmongUsPacks
             }
             _crees.Clear();
             _crees.AddRange(garder);
-            foreach (int id in oublies) _origine.Remove(id);
+            foreach (int id in detruire)
+            {
+                _origine.Remove(id);
+                _idOrigine.Remove(id);
+            }
             _actifs.ExceptWith(detruire);
             var morts2 = new List<string>();
             foreach (KeyValuePair<string, Sprite> kv in _conserves)
@@ -697,6 +816,69 @@ namespace AmongUsPacks
         }
 
         /// <summary>
+        /// Commande d'essai « decharger [brut] » : le jeu décharge les images que plus rien n'utilise
+        /// (Resources.UnloadUnusedAssets, ce qu'il fait lui-même de temps en temps) ; « brut » rend d'abord au jeu les
+        /// originaux gardés, comme avant la version 1.0.3.
+        /// </summary>
+        public static string Decharger(string[] w)
+        {
+            bool brut = w.Length > 1 && w[1].Equals("brut", StringComparison.OrdinalIgnoreCase);
+            int gardes = _gardes.Count;
+            if (brut) Relacher(null);
+            Resources.UnloadUnusedAssets();
+            return brut ? $"lancé ({gardes} originaux rendus au jeu avant)" : $"lancé ({gardes} originaux gardés)";
+        }
+
+        /// <summary>Commande d'essai « etat » : images des packs affichées, et leurs originaux déchargés par le jeu.</summary>
+        public static string Etat()
+        {
+            HashSet<int> affiches = SpritesAffiches();
+            int decharges = 0;
+            var noms = new List<string>();
+            foreach (Sprite n in _crees)
+            {
+                int id = SansErreurId(n);
+                if (id == 0 || !affiches.Contains(id) || !_origine.TryGetValue(id, out Sprite o) || Vivant(o)) continue;
+                decharges++;
+                string nom = SansErreur(() => n.name);
+                if (noms.Count < 15 && !noms.Contains(nom)) noms.Add(nom);
+            }
+            return $"{affiches.Count} images de pack affichées, {decharges} dont l'original a été déchargé" +
+                   (noms.Count > 0 ? " (" + string.Join(" ", noms) + ")" : "") + $", {_gardes.Count} originaux gardés";
+        }
+
+        /// <summary>Identifiants des sprites des packs affichés par un objet chargé (scènes, et modèles en mémoire).</summary>
+        private static HashSet<int> SpritesAffiches()
+        {
+            var vus = new HashSet<int>();
+            Il2CppReferenceArray<SpriteRenderer> rs = Tous<SpriteRenderer>();
+            if (rs is not null)
+                for (int i = 0; i < rs.Length; i++)
+                {
+                    try
+                    {
+                        SpriteRenderer r = rs[i];
+                        Sprite s = r is not null ? r.sprite : null;
+                        if (s is not null && _origine.ContainsKey(s.GetInstanceID())) vus.Add(s.GetInstanceID());
+                    }
+                    catch { /* détruit */ }
+                }
+            Il2CppReferenceArray<Image> ims = Tous<Image>();
+            if (ims is not null)
+                for (int i = 0; i < ims.Length; i++)
+                {
+                    try
+                    {
+                        Image im = ims[i];
+                        Sprite s = im is not null ? im.sprite : null;
+                        if (s is not null && _origine.ContainsKey(s.GetInstanceID())) vus.Add(s.GetInstanceID());
+                    }
+                    catch { /* détruit */ }
+                }
+            return vus;
+        }
+
+        /// <summary>
         /// Remet les images d'origine partout (objets des scènes et modèles). Les sprites faits avec les packs sont gardés
         /// (réutilisés si le même pack revient), jamais détruits : le jeu en garde parfois une copie.
         /// Renvoie le nombre d'objets remis.
@@ -706,6 +888,8 @@ namespace AmongUsPacks
             _lotR = null;
             _lotI = null;
             _bientot.Clear();
+            _introuvables.Clear();
+            _retrouves = _orphelins = 0;
             int remis = 0;
             if (_crees.Count > 0)
             {
@@ -718,6 +902,11 @@ namespace AmongUsPacks
             }
             // Les sprites faits avec les packs et leurs textures ne sont PAS détruits (voir _conserves) : le jeu en garde
             // parfois une copie ailleurs que sur l'objet qui l'affiche. Ils resservent si le même pack revient.
+            // Les originaux sont de nouveau affichés : le jeu peut les gérer lui-même.
+            Relacher(null);
+            if (_retrouves > 0 || _orphelins > 0)
+                PacksPlugin.Journal.LogInfo($"Rechargement : {_retrouves} images d'origine rechargées (le jeu les avait libérées)" +
+                                            (_orphelins > 0 ? $", {_orphelins} introuvables (l'image du pack d'avant reste sur ces objets)." : "."));
             _actifs.Clear();
             _remplacement.Clear();
             _cibles.Clear();
@@ -733,7 +922,17 @@ namespace AmongUsPacks
             try
             {
                 Sprite s = r is not null ? r.sprite : im.sprite;
-                if (s is null || !_origine.TryGetValue(s.GetInstanceID(), out Sprite o)) return 0;
+                if (s is null) return 0;
+                int id = s.GetInstanceID();
+                if (!_origine.ContainsKey(id)) return 0;
+                Sprite o = OriginalVivant(id, true);
+                if (o is null)
+                {
+                    // Original introuvable : remettre un sprite détruit laisserait l'objet vide (et le chat plantait à
+                    // l'ouverture). L'image du pack d'avant reste sur cet objet.
+                    _orphelins++;
+                    return 0;
+                }
                 if (r is not null) r.sprite = o;
                 else im.sprite = o;
                 return 1;
