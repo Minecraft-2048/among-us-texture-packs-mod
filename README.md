@@ -76,14 +76,18 @@ Dans les [versions publiées](../../releases), à déposer tels quels (en `.zip`
 | `Futuriste.zip` | Les **5 cartes** en métal blanc et cyan à panneaux hexagonaux, joueurs en armure, chat en verre glacé, menus en acier, boutons holographiques (calculé, sans IA). |
 | `Croquis.zip` | Les **5 cartes** dessinées au crayon sur papier crème, joueurs hachurés, chat sur cahier, menus en carton, boutons sur fiches (calculé, sans IA). |
 | `Bande-dessinee.zip` | Les **5 cartes** en bande dessinée (couleurs franches, trames de points, encre noire), joueurs en trame d'imprimerie, chat en bulles, menus jaunes à points, boutons en cases de BD (calculé, sans IA). |
+| `Aquarelle.zip` | Les **5 cartes** peintes à l'aquarelle sur papier (lavis, taches à bord net, bords plus foncés, encre sépia), joueurs en lavis, chat sur papier à grain, menus en lavis bleu, boutons en taches d'aquarelle (calculé, sans IA). |
+| `Glace.zip` | Les **5 cartes** gelées (glace bleutée et fissurée, reflets, givre au bord des surfaces, neige sur le haut des objets), joueurs en couches de glace, chat en givre, menus en glace bleu nuit, boutons en glaçons enneigés (calculé, sans IA). |
+| `Jungle.zip` | Les **5 cartes** envahies par la jungle (mousse dans les recoins et en plaques, lianes feuillues, couleurs vieillies), joueurs en tenue de camouflage rayée, chat sur feuille claire, menus en mousse, réglages en écorce, boutons en pierre moussue (calculé, sans IA). |
+| `Palais.zip` | Les **5 cartes** en marbre et or (dalles de marbre veiné, marbre noir veiné d'or, moulures dorées), joueurs en satin rayé, chat sur marbre blanc, menus à la feuille d'or, réglages en marbre vert, boutons en médaillons de marbre cerclés d'or (calculé, sans IA). |
 
 Les packs se combinent : par exemple `Neon-carte` pour la carte et `Neon` pour les boutons.
 
 `Neon-carte`, l'interface de `Neon` (chat, écrans des tâches), et les cartes et les boutons du haut de l'écran de
-`Coussins`, `Bonbons`, `Vitrail`, `Futuriste`, `Croquis` et `Bande-dessinee` sont faits d'après les images du jeu (chaque image redessinée) : ces images restent
+`Coussins`, `Bonbons`, `Vitrail`, `Futuriste`, `Croquis`, `Bande-dessinee`, `Aquarelle`, `Glace`, `Jungle` et `Palais` sont faits d'après les images du jeu (chaque image redessinée) : ces images restent
 celles d'Innersloth, redessinées par des fans ; ces packs sont partagés
 gratuitement, sans but commercial, et seront retirés à la demande d'Innersloth. Les autres packs, les boutons de
-`Neon` et les boutons d'action de ces six packs ne contiennent aucune image du jeu.
+`Neon` et les boutons d'action de ces dix packs ne contiennent aucune image du jeu.
 
 ## Choisir les packs dans le jeu
 
